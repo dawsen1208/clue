@@ -15,7 +15,7 @@ import {originPoints,initialGuideStage,walkingRoute,accessMatch,closestToilet} f
 import {locateRouteMap,levelsFor} from './map-first.mjs?v=locate-map';
 import {buildingPhotos} from './building-photos.mjs?v=20261124-2';
 import {guestAccount,saveGuest} from './guest-account.mjs';
-import {setupProactive} from './proactive.mjs?v=4';
+import {setupProactive} from './proactive.mjs?v=5';
 let proactive=null;
 const en=document.documentElement.lang==='en',t=(zh,eng)=>en?eng:zh,$=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),name=p=>en?p.name:p.zh;
 const paths={search:'<circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/>',room:'<path d="M5 21V3h14v18M3 21h18M9 7h6m-6 4h6m0 5h.1"/>',toilet:'<circle cx="8" cy="4" r="1.5"/><circle cx="17" cy="4" r="1.5"/><path d="M5 9h6l1 6H4l1-6Zm1 6v6m4-6v6m5-12h4v7h-4V9Zm1 7v5m2-5v5"/>',pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',bookmark:'<path d="M6 3h12v19l-6-4-6 4V3Z"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',check:'<path d="m5 12 5 5L20 6"/>',close:'<path d="m6 6 12 12M18 6 6 18"/>',locate:'<circle cx="12" cy="12" r="6"/><path d="M12 1v5m0 12v5M1 12h5m12 0h5"/>',bell:'<path d="M6 9a6 6 0 0 1 12 0v6l2 3H4l2-3V9Zm4 12h4"/>',steps:'<path d="M3 20h5v-5h5v-5h5V5h4"/>',info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-11v1"/>'};
@@ -25,7 +25,10 @@ const guest=guestAccount(browserStorage);
 let saved=[...guest.saved];
 saveGuest(browserStorage,guest);
 let initialMode='concept';try{initialMode=sessionStorage.getItem('clue:mode')==='evidence'?'evidence':'concept';}catch{}
-const state={period:'7',mode:initialMode,query:'',category:'all',accessible:false,neutral:false,origin:originPoints.find(o=>o.id==='green')||null,selected:null,guide:null,stage:0,view:'find',pick:false,reminders:true,muted:false,timer:null,snooze:null,stepFree:false,stepCollapsed:false,building:null,pendingPlace:null,startStage:0,recommended:false};
+// Start point: only remembered on this device, so a fresh device always opens on Step 1.
+const originKey='clue:origin';
+function savedOrigin(){try{const o=JSON.parse(localStorage.getItem(originKey)||'null');if(!o)return null;return originPoints.find(p=>p.id===o.id)||(Number.isFinite(o.x)&&Number.isFinite(o.y)?o:null);}catch{return null;}}
+const state={period:'7',mode:initialMode,query:'',category:'all',accessible:false,neutral:false,origin:savedOrigin(),selected:null,guide:null,stage:0,view:'find',pick:false,reminders:true,muted:false,timer:null,snooze:null,stepFree:false,stepCollapsed:false,building:null,pendingPlace:null,startStage:0,recommended:false};
 const demoDirectory=[...withSampleDestinations(places,originPoints),...sampleFacilities()];
 const demo=()=>isDemo(state.mode),directory=()=>demo()?demoDirectory:places,bOf=p=>originPoints.find(b=>b.id===p.building),floor=p=>floorName(p.floor,en)+(p.scenario&&!p.sample&&p.originalFloor==null&&p.floor!=null?t('（假设）',' (assumed)'):''),byId=id=>directory().find(p=>p.id===id),metres=p=>state.origin?distance(state.origin,bOf(p)):null;
 document.title=t('Clue · 校园里的每一处','Clue · Find your place');
@@ -71,7 +74,7 @@ function openOrigin(){
 }
 function chooseOrigin(origin){
  if(!origin)return;
- state.origin=origin;state.pick=false;
+ state.origin=origin;state.pick=false;try{localStorage.setItem(originKey,JSON.stringify(origin));}catch{}
  if(state.guide){
   const p=state.guide;
   if(!allowed(p)){clearProgress();stopTimers();$('#arrivalPrompt').hidden=true;state.guide=null;state.selected=null;state.view='find';location.hash='/find';render();switchMap(false);return;}
@@ -483,7 +486,7 @@ setupExplorer({en,onPeriod:value=>{state.period=value;render();},onReset:resetEx
 setupExperience({en,onResume:()=>{const draft=loadProgress();if(!draft)return;applyProgress(draft);location.hash='/guide/'+draft.placeId;route();switchMap(demo()?state.stage>=3:state.stage>0);setSheet(2);},onDiscard:()=>{clearProgress();refreshReview();toast(t('已清除本地进度','Local progress cleared'));},onFeedback:()=>feedbackCenter.open()});
 $('.explorer-toolbar').insertAdjacentHTML('afterbegin',`<div class="route-origin-row"><div class="route-step-heading"><span id="routeStepNumber" aria-hidden="true">01</span><strong id="routeStartStep"></strong><button id="routeStepToggle" class="route-step-toggle" type="button" aria-expanded="true" aria-label="${t('收起步骤','Collapse step')}"></button></div><span id="routeOriginStatus" role="status"></span><div class="route-origin-actions"><button id="routeMapOriginButton" class="primary" aria-controls="campusMap" aria-pressed="false">${t('在地图上选起点','Choose start on map')}</button><button id="routeOriginButton" class="outline">${t('从名单选','Choose from list')}</button></div><div id="routeDestinationTools" hidden><span id="routeDestinationHint"></span><button id="nearestToilet" class="outline">${t('最近厕所','Nearest toilet')}</button><label class="route-check"><input type="checkbox" id="nearestAdapted"> ${t('只找无障碍厕所','Adapted toilets only')}</label></div></div>`);
 $('#routeOriginButton').onclick=openOrigin;
-$('#routeStepToggle').onclick=()=>{state.stepCollapsed=!state.stepCollapsed;syncControls();};if(matchMedia('(max-width:800px)').matches){state.stepCollapsed=true;syncControls();}initMobileClear({t});
+$('#routeStepToggle').onclick=()=>{state.stepCollapsed=!state.stepCollapsed;syncControls();};if(matchMedia('(max-width:800px)').matches&&state.origin){state.stepCollapsed=true;syncControls();}initMobileClear({t});
 $('#routeMapOriginButton').onclick=()=>setMapOriginPicking(!state.pick);
 $('#pickOrigin').onclick=()=>setMapOriginPicking(!state.pick);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.pick)setMapOriginPicking(false);});
@@ -516,7 +519,10 @@ proactive=setupProactive({en,esc,icon,toast,
  startGuide:p=>{if(!allowed(p))return;state.selected=p;startJourney(p);},
  setStage:stage=>{stopTimers();state.stage=stage;state.recovery=false;refreshGuideOnly();},
  rerouteFrom:point=>chooseOrigin(point),
- lowerSheet:()=>{if(matchMedia('(max-width:800px)').matches)setSheet(0);}});
+ lowerSheet:()=>{if(!matchMedia('(max-width:800px)').matches)return;if(simSheet===null)simSheet=sheetLevel();setSheet(-1);},
+ ensureOrigin:()=>{if(!state.origin){state.origin=originPoints.find(o=>o.id==='green')||null;syncControls();}}, // demo only, not remembered
+ restoreSheet:()=>{if(simSheet===null)return;const v=simSheet;simSheet=null;setSheet(v<0?1:v);}});
+let simSheet=null;
 // The main-page banner was removed to keep the page light; this information lives in the DESIGN DEMO dialog.
 function showScopeNote(){
  return;

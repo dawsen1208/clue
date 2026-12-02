@@ -62,19 +62,19 @@ export function setupProactive(ctx){
 
  /* ---------- guided story: one tap per moment ---------- */
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- function ensureGuide(){if(!ctx.getGuide()){const p=ctx.place(DEMO_PLACE);if(p)ctx.startGuide(p);}return ctx.getGuide();}
+ function ensureGuide(){if(!ctx.getGuide()){ctx.ensureOrigin?.();const p=ctx.place(DEMO_PLACE);if(p)ctx.startGuide(p);}return ctx.getGuide();}
  function glide(to,ms){return new Promise(res=>{const from=sim.dist,t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/ms);sim.dist=from+(to-from)*k;if(k<1&&sim.story!==null)requestAnimationFrame(f);else res();};requestAnimationFrame(f);});}
  async function story(which){
   const all=which==='all',list=all?[0,1,2]:[Number(which)];
-  const run=sim.story={list,all};hide();sim.walking=false;sim.paused=false;
+  const run=sim.story={list,all};hide();sim.walking=false;sim.paused=false;show_(false); // the panel gets out of the way
   if(!ensureGuide())return note(t('演示目的地暂不可用。','The demo destination is not available.'));
   await wait(500);if(sim.story!==run)return;
   play(run,0);
  }
  async function play(run,i){
   if(sim.story!==run)return;
-  const n=run.list[i];if(n===undefined){sim.story=null;note(t('演示结束。可以再点一个时刻重看。','Demo finished. Pick a moment to watch it again.'));show_(true);sync();return;}
-  run.i=i;ctx.lowerSheet?.();const [kind,title]=SCENES[n];enabled[kind]=true;const box=panel.querySelector(`[data-kind="${kind}"]`);if(box)box.checked=true;
+  const n=run.list[i];if(n===undefined){sim.story=null;note(t('演示结束。可以再点一个时刻重看。','Demo finished. Pick a moment to watch it again.'));sync();return;}
+  run.i=i;const [kind,title]=SCENES[n];enabled[kind]=true;const box=panel.querySelector(`[data-kind="${kind}"]`);if(box)box.checked=true;
   sim.fired.delete(kind);sim.snoozed[kind]=0;
   note(`${run.all?`${i+1}/${run.list.length} · `:''}${title}`);
   if(kind==='floor'){floorEvent(false);return;}
@@ -168,7 +168,7 @@ export function setupProactive(ctx){
   const run=sim.story,cap=run?`<p class="sim-scene">${run.all?`${t('时刻','Moment')} ${(run.i||0)+1}/${run.list.length} · `:''}${t('Clue 自己弹出了这条提醒，不需要你操作。','Clue showed this by itself; you did not tap anything.')}</p>`:'';
   el.innerHTML=`<div class="prompt-mark">${icon('bell')}</div><div><p class="eyebrow">${t('主动提醒 · 模拟','PROACTIVE CLUE · SIMULATED')}</p>${cap}${body}<div class="prompt-actions">${buttons.map(([id,label,cls])=>`<button type="button" data-act="${id}" class="${cls||'text-button'}">${label}</button>`).join('')}<button type="button" data-act="snooze" class="text-button">${t('稍后再说','Later')}</button><button type="button" data-act="mute" class="text-button">${t('不再提醒这一类','Mute this kind')}</button></div></div>`;
   el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(kind,b.dataset.act));
-  if(matchMedia('(max-width:800px)').matches)show_(false); // phones: fold the panel so the prompt is readable
+  if(matchMedia('(max-width:800px)').matches){show_(false);ctx.lowerSheet?.();} // phones: fold the panel and lower the sheet so the whole prompt shows
  }
  function show(kind){
   const g=ctx.getGuide();
@@ -181,7 +181,7 @@ export function setupProactive(ctx){
  }
  function hide(){if(sim.key){ctx.prompt.hidden=true;ctx.prompt.classList.remove('sim-card');sim.key=null;}}
  function act(kind,a){
-  const g=ctx.getGuide();hide();
+  const g=ctx.getGuide();hide();ctx.restoreSheet?.();
   if(a==='snooze'){sim.snoozed[kind]=Date.now()+30000;sim.fired.delete(kind);toast(t('30 秒后再提醒。','Reminding again in 30 seconds.'));}
   if(a==='mute'){enabled[kind]=false;const box=panel.querySelector(`[data-kind="${kind}"]`);if(box)box.checked=false;toast(t('这一类提醒已关闭，可在演示面板重新打开。','This kind of prompt is off. Turn it back on in the demo panel.'));}
   if(a==='next'&&g)ctx.setStage(2);
