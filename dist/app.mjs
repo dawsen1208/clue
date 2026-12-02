@@ -25,10 +25,9 @@ const guest=guestAccount(browserStorage);
 let saved=[...guest.saved];
 saveGuest(browserStorage,guest);
 let initialMode='concept';try{initialMode=sessionStorage.getItem('clue:mode')==='evidence'?'evidence':'concept';}catch{}
-// Start point: only remembered on this device, so a fresh device always opens on Step 1.
-const originKey='clue:origin';
-function savedOrigin(){try{const o=JSON.parse(localStorage.getItem(originKey)||'null');if(!o)return null;return originPoints.find(p=>p.id===o.id)||(Number.isFinite(o.x)&&Number.isFinite(o.y)?o:null);}catch{return null;}}
-const state={period:'7',mode:initialMode,query:'',category:'all',accessible:false,neutral:false,origin:savedOrigin(),selected:null,guide:null,stage:0,view:'find',pick:false,reminders:true,muted:false,timer:null,snooze:null,stepFree:false,stepCollapsed:false,building:null,pendingPlace:null,startStage:0,recommended:false};
+// Every visit opens on Step 1. Only an in-progress journey (with its start) is kept, in this browser, and offered via "Continue".
+try{localStorage.removeItem('clue:origin');}catch{}
+const state={period:'7',mode:initialMode,query:'',category:'all',accessible:false,neutral:false,origin:null,selected:null,guide:null,stage:0,view:'find',pick:false,reminders:true,muted:false,timer:null,snooze:null,stepFree:false,stepCollapsed:false,building:null,pendingPlace:null,startStage:0,recommended:false};
 const demoDirectory=[...withSampleDestinations(places,originPoints),...sampleFacilities()];
 const demo=()=>isDemo(state.mode),directory=()=>demo()?demoDirectory:places,bOf=p=>originPoints.find(b=>b.id===p.building),floor=p=>floorName(p.floor,en)+(p.scenario&&!p.sample&&p.originalFloor==null&&p.floor!=null?t('（假设）',' (assumed)'):''),byId=id=>directory().find(p=>p.id===id),metres=p=>state.origin?distance(state.origin,bOf(p)):null;
 document.title=t('Clue · 校园里的每一处','Clue · Find your place');
@@ -74,7 +73,7 @@ function openOrigin(){
 }
 function chooseOrigin(origin){
  if(!origin)return;
- state.origin=origin;state.pick=false;try{localStorage.setItem(originKey,JSON.stringify(origin));}catch{}
+ state.origin=origin;state.pick=false;
  if(state.guide){
   const p=state.guide;
   if(!allowed(p)){clearProgress();stopTimers();$('#arrivalPrompt').hidden=true;state.guide=null;state.selected=null;state.view='find';location.hash='/find';render();switchMap(false);return;}
