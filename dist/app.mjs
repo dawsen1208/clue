@@ -1,3 +1,4 @@
+import {initMobileClear} from './mobile-clear.mjs?v=clear-2';
 import {setupNarration} from './narration.mjs?v=locate-map';
 import {setupFeedback} from './feedback.mjs?v=map-first-1';
 import {progressKey,trailDraft,readDraft} from './progress.mjs?v=map-first-1';
@@ -375,7 +376,7 @@ function placePopup(){
  const b=mapRow(popupBuilding),paper=$('.map-paper').getBoundingClientRect(),m=svg.getScreenCTM();if(!m)return;
  const pt=svg.createSVGPoint();pt.x=b.x;pt.y=b.y;const s=pt.matrixTransform(m),x=s.x-paper.left,y=s.y-paper.top;
  if(matchMedia('(max-width:800px)').matches){ // docked sheet on phones, kept below the floating search card
-  const tb=$('.explorer-toolbar')?.getBoundingClientRect(),cover=tb&&tb.bottom>paper.top?tb.bottom:paper.top;
+  const tb=document.body.classList.contains('step-in-sheet')?null:$('.explorer-toolbar')?.getBoundingClientRect(),cover=tb&&tb.bottom>paper.top?tb.bottom:paper.top;
   const col=$('.clue-extension-column'),sheetTop=sheetLevel()<0?innerHeight-62-44:(col?col.getBoundingClientRect().top:paper.bottom),floor=Math.min(paper.bottom,sheetTop);
   pop.style.left='';pop.style.top='';pop.style.bottom=Math.max(6,paper.bottom-floor+6)+'px';pop.style.maxHeight=Math.max(220,floor-cover-14)+'px';return;}
  const w=pop.offsetWidth,h=pop.offsetHeight,gap=18,clampX=v=>Math.max(8,Math.min(paper.width-w-8,v)),clampY=v=>Math.max(8,Math.min(paper.height-h-8,v));
@@ -482,7 +483,7 @@ setupExplorer({en,onPeriod:value=>{state.period=value;render();},onReset:resetEx
 setupExperience({en,onResume:()=>{const draft=loadProgress();if(!draft)return;applyProgress(draft);location.hash='/guide/'+draft.placeId;route();switchMap(demo()?state.stage>=3:state.stage>0);setSheet(2);},onDiscard:()=>{clearProgress();refreshReview();toast(t('已清除本地进度','Local progress cleared'));},onFeedback:()=>feedbackCenter.open()});
 $('.explorer-toolbar').insertAdjacentHTML('afterbegin',`<div class="route-origin-row"><div class="route-step-heading"><span id="routeStepNumber" aria-hidden="true">01</span><strong id="routeStartStep"></strong><button id="routeStepToggle" class="route-step-toggle" type="button" aria-expanded="true" aria-label="${t('收起步骤','Collapse step')}"></button></div><span id="routeOriginStatus" role="status"></span><div class="route-origin-actions"><button id="routeMapOriginButton" class="primary" aria-controls="campusMap" aria-pressed="false">${t('在地图上选起点','Choose start on map')}</button><button id="routeOriginButton" class="outline">${t('从名单选','Choose from list')}</button></div><div id="routeDestinationTools" hidden><span id="routeDestinationHint"></span><button id="nearestToilet" class="outline">${t('最近厕所','Nearest toilet')}</button><label class="route-check"><input type="checkbox" id="nearestAdapted"> ${t('只找无障碍厕所','Adapted toilets only')}</label></div></div>`);
 $('#routeOriginButton').onclick=openOrigin;
-$('#routeStepToggle').onclick=()=>{state.stepCollapsed=!state.stepCollapsed;syncControls();};
+$('#routeStepToggle').onclick=()=>{state.stepCollapsed=!state.stepCollapsed;syncControls();};if(matchMedia('(max-width:800px)').matches){state.stepCollapsed=true;syncControls();}initMobileClear({t});
 $('#routeMapOriginButton').onclick=()=>setMapOriginPicking(!state.pick);
 $('#pickOrigin').onclick=()=>setMapOriginPicking(!state.pick);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&state.pick)setMapOriginPicking(false);});

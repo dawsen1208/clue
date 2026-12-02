@@ -1,0 +1,40 @@
+/* Phones: keep the map clear (loaded last) */
+.header-more{display:none}
+@media (max-width:800px){
+ /* slimmer header, actions folded into one menu */
+ body.meeting-layout .topbar:not(#_){height:52px;padding:4px 12px}
+ body.meeting-layout .brand img{width:30px;height:30px}
+ body.meeting-layout .brand>span:not(#_){font-size:24px}
+ body.meeting-layout .brand small{font-size:6px}
+ body.meeting-layout .header-actions{position:relative}
+ body.meeting-layout .header-more{display:grid;place-items:center;width:44px;height:44px;border:1px solid #c7b28a;border-radius:50%;background:#fff8e8;color:#344c40;font-size:22px;line-height:1}
+ body.meeting-layout .header-actions>:not(.header-more){display:none!important}
+ body.meeting-layout.header-menu .header-actions>:not(.header-more){display:flex!important;align-items:center;justify-content:flex-start;width:100%;min-height:44px;margin:0;padding:0 14px;font-size:13px!important;border-radius:6px;box-sizing:border-box}
+ body.meeting-layout.header-menu .header-actions{flex-direction:column;align-items:flex-end}
+ body.meeting-layout.header-menu .header-actions>:not(.header-more):first-of-type{margin-top:6px}
+ body.meeting-layout.header-menu .header-actions::after{content:"";position:absolute}
+ body.meeting-layout.header-menu .header-actions>:not(.header-more){position:relative;z-index:81;background:#fff8e8;border:1px solid #d5c39f}
+ body.meeting-layout.header-menu .header-actions{position:absolute;top:4px;right:12px;width:190px;z-index:80;gap:4px}
+ body.meeting-layout .evidence-board:not(#_){top:52px!important}
+ body.meeting-layout .branch-layout>#indoorMap:not(#_){top:52px}
+
+ /* step card, search and filters sit at the top of the bottom sheet */
+ body.step-in-sheet .clue-extension-column .explorer-toolbar:not(#_){position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;width:auto!important;max-width:none!important;margin:0 12px 6px!important;box-shadow:none!important;flex:none;z-index:auto}
+ body.step-in-sheet.map-overview .clue-extension-column:not(#_){height:auto!important;max-height:calc(100dvh - 52px - 62px - 120px)}
+ body.step-in-sheet.map-overview .clue-extension-column .case-file{display:none!important}
+ body.step-in-sheet.sheet-min .clue-extension-column .explorer-toolbar{display:none!important}
+ body.step-in-sheet .map-overview .evidence-board,body.step-in-sheet.map-overview .evidence-board:not(#_){bottom:62px!important}
+ /* nothing floats over the top of the map any more */
+ body.step-in-sheet .case-workspace .map-controls:not(#_){top:12px!important}
+ body.step-in-sheet .case-workspace .map-compass:not(#_){top:14px!important}
+ body.step-in-sheet .resume-trail:not(#_){top:64px}
+
+ /* map key: icons only, tap for labels */
+ body.meeting-layout .fac-legend:not(#_){bottom:calc(62px + var(--sheet-real,44px) + 8px);pointer-events:auto;cursor:pointer;padding:5px 7px;gap:2px 6px}
+ body.meeting-layout .fac-legend:not(.open) span{font-size:0;gap:0}
+ body.meeting-layout .fac-legend:not(.open)::after{content:"ⓘ";font-size:12px;color:#6b5a3e;margin-left:2px}
+ body.meeting-layout .sim-toggle:not(#_){bottom:calc(var(--sheet-real,44px) + 62px + 12px)!important}
+}
+@media (max-width:800px){
+ body.step-in-sheet.map-overview .explorer-toolbar>.route-origin-row:not(.is-collapsed)~#sharedFilterSlot{display:flex!important}
+}
