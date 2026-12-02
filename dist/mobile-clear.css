@@ -38,3 +38,8 @@
 @media (max-width:800px){
  body.step-in-sheet.map-overview .explorer-toolbar>.route-origin-row:not(.is-collapsed)~#sharedFilterSlot{display:flex!important}
 }
+/* Proactive demo moved into the header (desktop chip, phone ⋯ menu) */
+.sim-toggle{display:none!important}
+.header-proactive{display:inline-flex;align-items:center;gap:5px}
+.header-proactive svg{flex:none}
+@media (min-width:801px){.sim-panel:not(#_){top:96px;right:16px;left:auto;bottom:auto;max-height:calc(100dvh - 120px)}}

@@ -23,6 +23,11 @@ export function initMobileClear({t}){
   more.setAttribute('aria-expanded','false');more.setAttribute('aria-label',t('更多：原型说明、设计演示、语言','More: prototype notes, design demo, language'));
   more.innerHTML='<span aria-hidden="true">⋯</span>';
   actions.prepend(more);
+  // Proactive demo lives in the header too (the floating bell is gone)
+  const pro=document.createElement('button');pro.type='button';pro.id='headerProactive';pro.className='mode-chip header-proactive';
+  pro.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span>${t('主动提醒演示','Proactive demo')}</span>`;
+  pro.onclick=()=>$('#simToggle')?.click();
+  const scope=$('#scopeButton');scope?scope.before(pro):actions.append(pro);
   const close=()=>{document.body.classList.remove('header-menu');more.setAttribute('aria-expanded','false');};
   more.onclick=e=>{e.stopPropagation();const open=!document.body.classList.contains('header-menu');document.body.classList.toggle('header-menu',open);more.setAttribute('aria-expanded',String(open));};
   actions.addEventListener('click',e=>{if(e.target.closest('button,a')!==more)close();});

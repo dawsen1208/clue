@@ -1,4 +1,4 @@
-import {initMobileClear} from './mobile-clear.mjs?v=clear-2';
+import {initMobileClear} from './mobile-clear.mjs?v=clear-3';
 import {setupNarration} from './narration.mjs?v=locate-map';
 import {setupFeedback} from './feedback.mjs?v=map-first-1';
 import {progressKey,trailDraft,readDraft} from './progress.mjs?v=map-first-1';
