@@ -160,3 +160,17 @@
 /* Show the whole building photograph, not a cropped strip */
 .pop-photo img,.map-popup .pop-photo img{height:auto!important;max-height:240px;object-fit:contain;background:#efe4cc}
 @media (max-width:800px){.map-popup .pop-photo img{max-height:24dvh}}
+/* Proactive alerts demo: three moments, one tap each */
+.sim-intro{margin:0 0 10px;font-size:13px;line-height:1.5;color:#3d4a42}
+.sim-play{width:100%;min-height:44px;border-radius:8px;font:700 14px system-ui,sans-serif}
+.sim-scenes{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:6px}
+.sim-scenes button{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:9px 10px;border:1px solid #d3c29c;border-radius:8px;background:#fff;color:#24392f;cursor:pointer;font:inherit}
+.sim-scenes button:hover{border-color:#2f4a3e}
+.sim-scenes strong{display:block;font:700 13px system-ui,sans-serif}
+.sim-scenes small{display:block;margin-top:2px;font:12px/1.45 system-ui,sans-serif;color:#5f5a4c}
+.sim-no{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#a43c2f;color:#fff;font:700 12px system-ui,sans-serif}
+.sim-panel .sim-status{margin:4px 0;min-height:1em;font:600 12px system-ui,sans-serif;color:#2f4a3e}
+.sim-more{margin-top:6px;font-size:12px;color:#5f5a4c}
+.sim-more summary{cursor:pointer;padding:6px 0}
+.sim-scene{margin:2px 0 6px;font:600 11px system-ui,sans-serif;color:#a43c2f}
+@media (max-width:800px){.meeting-layout .sim-panel:not(#_){top:60px;bottom:auto;max-height:calc(100dvh - 140px)}}

@@ -24,21 +24,30 @@ function offRoute(p,points){let m=Infinity;for(let i=1;i<points.length;i++)m=Mat
 export function setupProactive(ctx){
  const {en,esc,icon,toast}=ctx,t=(zh,eng)=>en?eng:zh,$=s=>document.querySelector(s);
  const enabled=Object.fromEntries(KINDS.map(([k])=>[k,true]));
- const sim={on:false,paused:false,walking:false,dist:0,pos:null,offset:0,real:false,watch:null,fired:new Set(),snoozed:{},key:null,last:0,frame:null};
+ const sim={story:null,on:false,paused:false,walking:false,dist:0,pos:null,offset:0,real:false,watch:null,fired:new Set(),snoozed:{},key:null,last:0,frame:null};
 
  /* ---------- panel ---------- */
  const toggle=document.createElement('button');
  toggle.type='button';toggle.id='simToggle';toggle.className='sim-toggle';toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls','simPanel');
- toggle.innerHTML=`${icon('bell')}<span>${t('主动提醒演示','Proactive demo')}</span>`;
+ toggle.innerHTML=`${icon('bell')}<span>${t('主动提醒演示','Proactive alerts demo')}</span>`;
  const panel=document.createElement('section');
  panel.id='simPanel';panel.className='sim-panel';panel.hidden=true;panel.setAttribute('aria-label',t('主动提醒演示控制','Proactive demo controls'));
- panel.innerHTML=`<header><strong>${t('主动提醒演示','Proactive demo')}</strong><small>${t('模拟位置','Simulated position')}</small><button type="button" class="sim-close" aria-label="${t('结束演示','Stop demo')}">×</button></header>
- <p class="sim-hint">${t('蓝点是模拟位置。','The blue dot is the simulated position.')}</p>
+ const SCENES=[
+  ['offroute',t('走错了路','You take a wrong turn'),t('蓝点离开路线，Clue 主动问你要不要从这里重新规划。','The blue dot leaves the route. Clue offers to reroute from where you are.')],
+  ['entrance',t('快到入口了','You are near the entrance'),t('离楼门约 60 米时，Clue 自动弹出入口照片，帮你认门。','About 60 m from the door, Clue shows a photo of the entrance so you recognise it.')],
+  ['floor',t('走错了楼层','You come out on the wrong floor'),t('出电梯或楼梯在错的楼层，Clue 告诉你该上楼还是下楼。','Step out on the wrong floor and Clue tells you to go up or down.')]
+ ];
+ panel.innerHTML=`<header><strong>${t('主动提醒演示','Proactive alerts demo')}</strong><button type="button" class="sim-close" aria-label="${t('结束演示','Stop demo')}">×</button></header>
+ <p class="sim-intro">${t('平时 Clue 不打扰你。只有在下面这三个关键时刻，它才会<b>自己弹出提醒</b>，不用你去点。点一个时刻，就能在地图上看到它发生（蓝点是模拟的你）。','Clue normally stays quiet. At these three key moments it <b>speaks up by itself</b>, without you tapping anything. Pick a moment to watch it happen on the map (the blue dot is a simulated you).')}</p>
+ <button type="button" class="primary sim-play" data-story="all">▶ ${t('依次播放 3 个时刻','Play all 3 moments')}</button>
+ <ol class="sim-scenes">${SCENES.map(([k,title,line],i)=>`<li><button type="button" data-story="${i}"><span class="sim-no">${i+1}</span><span><strong>${title}</strong><small>${line}</small></span></button></li>`).join('')}</ol>
+ <p class="sim-status" id="simStatus" role="status"></p>
+ <details class="sim-more"><summary>${t('更多控制（测试用）','More controls (for testing)')}</summary>
  <div class="sim-row"><button type="button" class="primary" data-sim="walk"></button><button type="button" data-sim="off">${t('偏离路线','Step off route')}</button><button type="button" data-sim="reset">${t('回到起点','Back to start')}</button></div>
  <div class="sim-row"><button type="button" data-sim="floorWrong"></button><button type="button" data-sim="floorRight"></button></div>
  <label class="sim-check"><input type="checkbox" id="simReal"> ${t('有条件时使用设备定位（不在校内则继续模拟）','Use device location when available (falls back to simulation off campus)')}</label>
  <fieldset class="sim-kinds"><legend>${t('提醒类型','Prompts')}</legend>${KINDS.map(([k,zh,eng])=>`<label><input type="checkbox" data-kind="${k}" checked> ${t(zh,eng)}</label>`).join('')}</fieldset>
- <div class="sim-row"><button type="button" data-sim="pause"></button><span class="sim-status" id="simStatus" role="status"></span></div>`;
+ <div class="sim-row"><button type="button" data-sim="pause"></button></div></details>`;
  document.body.append(toggle,panel);
  // The panel can be folded away while the demo keeps running; × stops the demo.
  const show_=v=>{panel.hidden=!v;toggle.setAttribute('aria-expanded',String(v));toggle.classList.toggle('is-running',sim.on);};
@@ -49,7 +58,33 @@ export function setupProactive(ctx){
   const k=e.target.dataset.kind;if(k){enabled[k]=e.target.checked;if(!e.target.checked&&sim.key===k)hide();sync();return;}
   if(e.target.id==='simReal')useReal(e.target.checked);
  });
- panel.addEventListener('click',e=>{const b=e.target.closest('[data-sim]');if(!b)return;actions[b.dataset.sim]?.();sync();});
+ panel.addEventListener('click',e=>{const st=e.target.closest('[data-story]');if(st){story(st.dataset.story);return;}const b=e.target.closest('[data-sim]');if(!b)return;sim.story=null;actions[b.dataset.sim]?.();sync();});
+
+ /* ---------- guided story: one tap per moment ---------- */
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ function ensureGuide(){if(!ctx.getGuide()){const p=ctx.place(DEMO_PLACE);if(p)ctx.startGuide(p);}return ctx.getGuide();}
+ function glide(to,ms){return new Promise(res=>{const from=sim.dist,t0=performance.now();const f=now=>{const k=Math.min(1,(now-t0)/ms);sim.dist=from+(to-from)*k;if(k<1&&sim.story!==null)requestAnimationFrame(f);else res();};requestAnimationFrame(f);});}
+ async function story(which){
+  const all=which==='all',list=all?[0,1,2]:[Number(which)];
+  const run=sim.story={list,all};hide();sim.walking=false;sim.paused=false;
+  if(!ensureGuide())return note(t('演示目的地暂不可用。','The demo destination is not available.'));
+  await wait(500);if(sim.story!==run)return;
+  play(run,0);
+ }
+ async function play(run,i){
+  if(sim.story!==run)return;
+  const n=run.list[i];if(n===undefined){sim.story=null;note(t('演示结束。可以再点一个时刻重看。','Demo finished. Pick a moment to watch it again.'));show_(true);sync();return;}
+  run.i=i;ctx.lowerSheet?.();const [kind,title]=SCENES[n];enabled[kind]=true;const box=panel.querySelector(`[data-kind="${kind}"]`);if(box)box.checked=true;
+  sim.fired.delete(kind);sim.snoozed[kind]=0;
+  note(`${run.all?`${i+1}/${run.list.length} · `:''}${title}`);
+  if(kind==='floor'){floorEvent(false);return;}
+  if(ctx.getStage()>=2)ctx.setStage(0);
+  await wait(80);const r=route();if(!r)return;const total=length(r.points);
+  if(kind==='offroute'){sim.offset=0;sim.dist=Math.min(sim.dist,total*.15);await glide(total*.45,1400);if(sim.story!==run)return;sim.offset=110;place();fire('offroute',true);}
+  if(kind==='entrance'){sim.offset=0;sim.dist=total*.55;sim.fired.add('entrance');await glide(total,1600);if(sim.story!==run)return;sim.fired.delete('entrance');fire('entrance',true);}
+ }
+ // After the person answers a prompt, the story moves on to the next moment.
+ function advance(){const run=sim.story;if(!run)return;setTimeout(()=>play(run,(run.i||0)+1),900);}
 
  const actions={
   walk(){if(!ctx.getGuide()){const p=ctx.place(DEMO_PLACE);if(p)ctx.startGuide(p);}sim.walking=!sim.walking;sim.paused=false;},
@@ -95,7 +130,7 @@ export function setupProactive(ctx){
 
  /* ---------- loop ---------- */
  function start(){if(sim.frame)return;sim.last=performance.now();const tick=now=>{const dt=Math.min(.25,(now-sim.last)/1000);sim.last=now;step(dt);sim.frame=requestAnimationFrame(tick);};sim.frame=requestAnimationFrame(tick);}
- function stop(){cancelAnimationFrame(sim.frame);sim.frame=null;sim.walking=false;hide();place();}
+ function stop(){sim.story=null;cancelAnimationFrame(sim.frame);sim.frame=null;sim.walking=false;hide();place();}
  let shown=0;
  function step(dt){
   const r=route();
@@ -130,7 +165,8 @@ export function setupProactive(ctx){
  }
  function card(kind,body,buttons){
   const el=ctx.prompt;sim.key=kind;el.hidden=false;el.classList.add('sim-card');
-  el.innerHTML=`<div class="prompt-mark">${icon('bell')}</div><div><p class="eyebrow">${t('主动提醒 · 模拟','PROACTIVE CLUE · SIMULATED')}</p>${body}<div class="prompt-actions">${buttons.map(([id,label,cls])=>`<button type="button" data-act="${id}" class="${cls||'text-button'}">${label}</button>`).join('')}<button type="button" data-act="snooze" class="text-button">${t('稍后再说','Later')}</button><button type="button" data-act="mute" class="text-button">${t('不再提醒这一类','Mute this kind')}</button></div></div>`;
+  const run=sim.story,cap=run?`<p class="sim-scene">${run.all?`${t('时刻','Moment')} ${(run.i||0)+1}/${run.list.length} · `:''}${t('Clue 自己弹出了这条提醒，不需要你操作。','Clue showed this by itself; you did not tap anything.')}</p>`:'';
+  el.innerHTML=`<div class="prompt-mark">${icon('bell')}</div><div><p class="eyebrow">${t('主动提醒 · 模拟','PROACTIVE CLUE · SIMULATED')}</p>${cap}${body}<div class="prompt-actions">${buttons.map(([id,label,cls])=>`<button type="button" data-act="${id}" class="${cls||'text-button'}">${label}</button>`).join('')}<button type="button" data-act="snooze" class="text-button">${t('稍后再说','Later')}</button><button type="button" data-act="mute" class="text-button">${t('不再提醒这一类','Mute this kind')}</button></div></div>`;
   el.querySelectorAll('[data-act]').forEach(b=>b.onclick=()=>act(kind,b.dataset.act));
   if(matchMedia('(max-width:800px)').matches)show_(false); // phones: fold the panel so the prompt is readable
  }
@@ -152,7 +188,7 @@ export function setupProactive(ctx){
   if(a==='reroute'&&sim.pos){sim.offset=0;sim.dist=0;sim.fired.delete('offroute');sim.fired.delete('entrance');ctx.rerouteFrom({id:'sim-position',name:'Your position',zh:'当前位置',x:sim.pos.x,y:sim.pos.y,...mapToGeo(sim.pos)});}
   if(a==='back'){sim.offset=0;sim.fired.delete('offroute');}
   if(a==='floorOk')note(t('楼层已确认。','Floor confirmed.'));
-  sync();
+  sync();advance();
  }
 
  /* ---------- labels ---------- */
